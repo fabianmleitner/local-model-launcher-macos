@@ -1,146 +1,74 @@
 # Local Model Launcher
 
-> The app is called **Local Model Launcher**. The repository folder, Swift package,
-> Xcode project and some internal paths keep the name `LocalStarter` for
-> compatibility; the bundle ID, `~/Library/Application Support/LocalStarter` and
-> the OpenCode provider key `localstarter` are unchanged.
+A lightweight native macOS **menu bar app** that runs local LLMs and exposes them as an OpenAI-compatible server for coding agents like [OpenCode](https://opencode.ai). On macOS 26+ the popover uses Apple's **Liquid Glass** design (translucent dark fallback on macOS 14–25).
 
-A tiny native macOS **menu bar (tray) app** that starts local LLMs and exposes
-them as an OpenAI-compatible server for coding agents such as
-[OpenCode](https://opencode.ai). The popover uses Apple’s **Liquid Glass**
-design on macOS 26 and newer. No chat UI, no downloader, no telemetry — pick a
-model folder, press play, use it.
+No chat UI, no downloader, no telemetry — pick a model folder, press play, connect.
 
 ![Local Model Launcher tray popover](docs/screenshot.png)
 
-## What it does
+## Features
 
-- Add a single model folder **or** a parent folder containing many models.
-- Scans for **GGUF** files and **MLX** model directories.
-- Shows readable model names instead of raw file names, e.g. `Gemma 3 1B Instruct · 4-bit`.
-- Lives in the menu bar (tray) with the Local Model Launcher folder-and-arrow mark as
-  its template icon; no Dock icon.
-- Left-click the menu bar icon to open the Liquid Glass popover, right-click for
-  a menu with Open, Start/Stop Model, Settings and Quit.
-- Starts/stops one selected model with the round glass play button.
-- Serves it on `http://127.0.0.1:12345/v1` with a stable model ID: `local`.
-- Shows the base URL, the OpenCode model ID `localstarter/local`, the API model
-  and API key placeholder right in the popover (the **OpenCode** button next
-  to **Log**), each with a copy button.
-- Copies a ready-to-paste OpenCode configuration block.
-- Writes the selected model as a readable model entry into the global OpenCode
-  config with one click (**Write to OpenCode Config**) while it runs, and
-  removes it again (restoring the previous config state) when the model stops.
-- Remembers model folders, the last selected model, port and context size.
+- **GGUF & MLX support:** scans single model folders or parent directories for `.gguf` files (including multi-part splits) and MLX model directories.
+- **Readable model names:** formats raw filenames and folder names into clean labels (e.g. `Gemma 3 1B Instruct · 4-bit`).
+- **Menu bar native:** no Dock icon; left-click for the popover, right-click for quick actions (Start/Stop, Settings, Quit).
+- **Local-only API:** serves the active model on `http://127.0.0.1:12345/v1` with stable model ID `local`.
+- **One-click OpenCode integration:** copies a ready-to-paste `providers` block, or writes the running model into `~/.config/opencode/opencode.json(c)` with **Write to OpenCode Config** and restores the previous config on stop/quit.
+- **Persistent settings:** remembers model folders, selected model, port, and context size (`8K`, `16K`, `32K`, `64K`).
 
-Everything runs locally. The app binds to loopback only and never sends model
-data anywhere.
+Everything runs strictly on loopback (`127.0.0.1`). No model data leaves your Mac.
 
 ## Requirements
 
-- Apple Silicon Mac, macOS 14 or newer (Liquid Glass surfaces require macOS 26+;
-  older systems use a dark translucent fallback style)
-- Xcode (for the Xcode project) or the Swift command line tools
-- Network access once, to download the pinned engine helpers
-- Node.js/npm only when packaging the styled DMG (`appdmg` via `npx`)
-- About 300 MB of disk space for the app bundle plus your models
+- Apple Silicon Mac, macOS 14+ (Liquid Glass requires macOS 26+)
+- Swift command line tools or Xcode
+- Internet access once to download the pinned engine helpers
+- Node.js/npm only if building the styled DMG (`appdmg` via `npx`)
 
-## Tray app and Liquid Glass
+## Quick Start
 
-- After launch Local Model Launcher only appears in the menu bar. Click the icon to open
-  the popover; click outside to dismiss it.
-- Right-click the icon for **Open Local Model Launcher**, **Start/Stop Model**,
-  **Settings…** and **Quit Local Model Launcher**.
-- The popover has a power button in its bottom-right corner; quitting from there
-  or from the tray menu stops the running model first and then cleans up the
-  OpenCode config.
-- Closing the Settings window does not quit Local Model Launcher; it keeps running in
-  the menu bar.
-- On macOS 26+ the selector, play button, log/OpenCode panels and native
-  controls use Apple’s Liquid Glass materials (`NSGlassEffectView` with
-  interactive glass on macOS 27). On older macOS versions the same layout uses
-  rounded translucent dark surfaces.
-- The **app icon** uses the supplied artwork in `Resources/AppIconSource.png`
-  (dark rounded tile with the white folder-arrow mark and cyan accent). The
-  **tray icon** is a separate template glyph rendered from `BrandGlyph.swift`,
-  so it adapts to light and dark menu bars.
-
-## Quick start (command line build)
+### Command Line
 
 ```bash
-git clone <your-repo-url> LocalStarter
-cd LocalStarter
+git clone <repo-url> local-model-launcher
+cd local-model-launcher
 
-# Downloads pinned engine helpers and verifies their checksums:
-#   llama.cpp b13304  → Vendor/llama  (GGUF, ~17 MB download)
-#   SwiftLM b1011     → Vendor/mlx    (MLX, ~61 MB download)
+# Download pinned engine helpers and verify SHA-256 checksums:
+#   llama.cpp b13304 -> Vendor/llama (GGUF)
+#   SwiftLM b1011    -> Vendor/mlx   (MLX)
 scripts/bootstrap-helpers.sh
 
-# Builds the app and assembles dist/Local Model Launcher.app
+# Build dist/Local Model Launcher.app (pass --debug for a debug build)
 scripts/build-app.sh
 
 open "dist/Local Model Launcher.app"
 ```
 
-`scripts/build-app.sh --debug` produces a debug build instead. The bundle is
-ad-hoc signed for local use.
-
-### Release DMG
+To package a styled installer DMG (`dist/LocalModelLauncher-1.0.0-macos-arm64.dmg` + `.sha256`):
 
 ```bash
 scripts/build-dmg.sh
 ```
 
-Builds the release app and creates a styled
-`dist/LocalModelLauncher-1.0.0-macos-arm64.dmg` (plus a `.sha256` checksum file).
-Opening the DMG shows a dark custom background with `Local Model Launcher.app`
-on the left and an **Applications** drop target on the right; drag the app onto
-Applications to install. The installer window has a Retina background
-(`Resources/dmg-background.png` / `@2x`, generated by
-`scripts/make-dmg-background.swift`) and uses the app icon as the volume icon.
-Packaging uses `appdmg@0.6.6` through `npx` (Node.js/npm required; first run
-downloads the tool).
+> **Note:** Local builds are ad-hoc signed, not notarized. On another Mac, right-click the app and select **Open**, or run `xattr -dr com.apple.quarantine "/Applications/Local Model Launcher.app"`.
 
-The build is ad-hoc signed, not notarized. On other Macs Gatekeeper may block
-the first launch; right-click the app and choose **Open**, or run
-`xattr -dr com.apple.quarantine /Applications/Local Model Launcher.app`. For public
-distribution, sign the app and bundled helpers with a Developer ID certificate,
-enable hardened runtime and notarize the DMG.
-
-## Quick start (Xcode)
+### Xcode
 
 ```bash
 scripts/bootstrap-helpers.sh
-xcodegen generate     # only needed after changing project.yml
+xcodegen generate   # only needed after editing project.yml
 open LocalStarter.xcodeproj
 ```
 
-Select the **LocalStarter** scheme and press Run. The product is built as
-`Local Model Launcher.app`; a post-build script copies the helpers into
-`Local Model Launcher.app/Contents/Helpers`. You need
-[XcodeGen](https://github.com/yonaskolb/XcodeGen) only when regenerating the
-checked-in project (`brew install xcodegen`).
+Select the **LocalStarter** scheme and run.
 
-## Using it with OpenCode
+## Using with OpenCode
 
-1. Click the Local Model Launcher icon in the menu bar, then click the model selector
-   and choose **Add Model Folder…**. Pick either your models parent folder or a
-   single model directory.
-2. Select a model and press the play button. Wait until the status line shows
-   **Running · http://127.0.0.1:12345/v1**.
-3. Open the **OpenCode** panel in the popover (or the settings window via the
-   gear button) to see **Base URL**, **Model ID** (`localstarter/local`) and
-   **Model Name** (the readable name of the selected model, e.g.
-   `Qwen3 8B · 4-bit`). While the model is running,
-   either:
-
-   - press **Write to OpenCode Config** to add the model to the global OpenCode
-     config while it runs (details below), or
-   - press **Copy OpenCode Configuration** and merge the copied `providers`
-     entry into your `~/.config/opencode/opencode.jsonc` manually. The copy
-     icons next to **Base URL** and **Model ID** copy those values alone.
-
-   The block written or copied by Local Model Launcher looks like this:
+1. Click the menu bar icon, open the model selector, and choose **Add Model Folder…**.
+2. Select a model and press **Play**. Wait until status reads **Running · http://127.0.0.1:12345/v1**.
+3. Open the **OpenCode** panel in the popover (or **Settings…**) and either:
+   - click **Write to OpenCode Config** while the model is running, or
+   - click **Copy OpenCode Configuration** and paste it into `~/.config/opencode/opencode.jsonc`.
+4. Restart OpenCode and select `localstarter/local`.
 
 ```jsonc
 {
@@ -156,13 +84,8 @@ checked-in project (`brew install xcodegen`).
       "models": {
         "local": {
           "name": "Qwen3 8B · 4-bit",
-          "capabilities": {
-            "tools": true
-          },
-          "limit": {
-            "context": 16384,
-            "output": 8192
-          }
+          "capabilities": { "tools": true },
+          "limit": { "context": 16384, "output": 8192 }
         }
       }
     }
@@ -170,263 +93,52 @@ checked-in project (`brew install xcodegen`).
 }
 ```
 
-4. Restart OpenCode so it reloads the configuration (or do so after a manual
-   paste).
-5. In OpenCode the Local Model Launcher entry is shown with the selected model’s
-   readable name (provider **Local Model Launcher**, technical reference
-   `localstarter/local`). Pick it and start a session. If no default model was
-   configured before, **Write to OpenCode Config** already sets
-   `"model": "localstarter/local"` as the default.
+When using **Write to OpenCode Config**, the app backs up any existing config to `.bak` on first rewrite, preserves other providers/settings, sets `"model": "localstarter/local"` only if no default model is configured, and cleans up its entry when the model stops or the app quits (state is tracked in `~/Library/Application Support/LocalStarter/opencode-integration.json`). Existing JSONC files are rewritten as plain JSON; the `.bak` file keeps the original comments and formatting.
 
-### What “Write to OpenCode Config” does
+## Model Formats
 
-- **Only available while the engine is running.** The OpenCode entry exists
-  only for the lifetime of the running model: as soon as the model is stopped,
-  Local Model Launcher removes it again and restores the previous configuration.
-- Target directory: `~/.config/opencode`. Uses `opencode.json` or
-  `opencode.jsonc` if one exists, otherwise creates `opencode.jsonc`.
-- Merges only `providers.localstarter`, writing the currently selected model’s
-  readable name into `models.local.name` together with the current port and
-  context limits. Other providers and top-level settings stay untouched.
-- Keeps the provider key `localstarter`, the API model ID `local` and the
-  OpenCode reference `localstarter/local` stable while the model runs.
-- Sets `"model": "localstarter/local"` **only** when no default model is set.
-  An existing default model is kept. If Local Model Launcher set the default itself,
-  the previous state (previous default model or no default) is restored on
-  removal.
-- Backs up an existing config to `opencode.json.bak` or `opencode.jsonc.bak`
-  before the first rewrite. Pressing **Write** again while the model is running
-  only updates name, URL and limits in place and does not overwrite the
-  original backup.
-- Records what it changed in
-  `~/Library/Application Support/LocalStarter/opencode-integration.json`.
-  When the model is stopped, the engine fails, Local Model Launcher quits, or on the
-  next app launch after a crash, Local Model Launcher:
-  - removes `providers.localstarter` (only when it carries Local Model Launcher’s
-    package marker),
-  - restores the previous default model or removes `"model"` if Local Model Launcher
-    added it,
-  - removes a `$schema` key that Local Model Launcher added, and
-  - deletes the config file if nothing else remains.
-  Other providers, settings and edits made in OpenCode while the model was
-  running are kept. A `.bak` backup created by Write remains on disk.
-- New files are created with `0600` permissions; existing file permissions are
-  preserved.
-- Existing JSONC files (comments, trailing commas) are converted to plain JSON
-  when rewritten. Comments and formatting are not preserved in the config file
-  itself — the `.bak` file keeps the original.
-- Refuses to modify the config and shows the error in the panel if both
-  `opencode.json` and `opencode.jsonc` exist, the file is invalid JSON(C), or
-  `providers` is not an object.
-- The button writes the configuration only; it does not start/stop OpenCode or
-  Local Model Launcher’s engine.
+- **GGUF:** runs via bundled `llama-server` (`--host 127.0.0.1 --alias local --parallel 1 --n-gpu-layers auto --jinja --context-shift --offline --no-webui`). Multi-part splits (`…-00001-of-0000N.gguf`) are grouped as one model; `mmproj` projectors are ignored (text models only).
+- **MLX:** runs via bundled [SwiftLM](https://github.com/SharpAI/SwiftLM) (`--host 127.0.0.1 --no-vision`). Directories must contain `config.json`, at least one `.safetensors` file, and tokenizer files.
 
-Notes:
+For agentic coding in OpenCode, tool-calling models such as the **Qwen3** family are recommended.
 
-- Local Model Launcher always serves whatever model is running as `local`, so the
-  OpenCode reference `localstarter/local` does **not** change when you switch
-  models. A Local Model Launcher entry is present in OpenCode only while the model is
-  running and the entry was added with **Write**. After stopping, OpenCode
-  shows no Local Model Launcher model until you start a model and press **Write**
-  again. Start a new OpenCode session after switching models and restart
-  OpenCode if it does not pick up config changes.
-- The **Copy** button is a manual snapshot for your clipboard; it does not
-  create a managed entry and is therefore not removed automatically.
-- The port and context size in the snippet follow the values in
-  Local Model Launcher's settings. If you change them, press **Write** again after
-  starting the model (or copy the configuration again).
-- If the port is already in use, Local Model Launcher reports an error instead of
-  silently choosing another port. That keeps the copied OpenCode configuration
-  valid.
-- OpenCode's agent features rely on tool calls. Tool-calling quality depends on
-  the model and its chat template — see the compatibility notes below.
+## Architecture & Layout
 
-## Model formats
+Both engines run as separate helper processes so stopping or crashing frees model memory immediately. Readiness is polled via `GET http://127.0.0.1:<port>/v1/models`, and a PID record cleans up stale helpers after a crash.
 
-### GGUF
-
-- Single `.gguf` files and multi-part files named
-  `…-00001-of-0000N.gguf` are recognized. Split files are listed as one model.
-- Incomplete splits and files without a valid GGUF header are ignored.
-- `mmproj` / projector files are hidden in this version (text models only).
-- The model is launched with:
-  `llama-server --model <file> --host 127.0.0.1 --port <port> --ctx-size <ctx> --alias local --parallel 1 --n-gpu-layers auto --jinja --context-shift --offline --no-webui`.
-
-### MLX
-
-- A directory is recognized as an MLX model when it contains `config.json`, at
-  least one `.safetensors` weight file and tokenizer files
-  (`tokenizer.json`, `tokenizer.model` or `tokenizer_config.json`).
-- Loading is done by the bundled [SwiftLM](https://github.com/SharpAI/SwiftLM)
-  runtime. It reads the directory directly; nothing is downloaded at runtime.
-- Launched with:
-  `SwiftLM --model <dir> --host 127.0.0.1 --port <port> --ctx-size <ctx> --max-tokens <limit> --no-vision`.
-- MLX support is limited to architectures supported by the pinned SwiftLM
-  runtime. If a model directory is not supported, the helper exits with an
-  error and Local Model Launcher shows it in the status line and log.
-- Generic `transformers` safetensors directories are not MLX models. Use
-  mlx-community MLX conversions.
-
-### Readable model names
-
-Local Model Launcher turns raw file and folder names into human-friendly labels; files
-and paths are not renamed:
-
-- **GGUF:** uses the model metadata (`general.name`, falling back to
-  basename/size/finetune) and strips quantization/format markers. Examples:
-  - `Qwen3-0.6B-Q4_K_M.gguf` → `Qwen3 0.6B · Q4_K_M`
-  - `gemma-3-1b-it-Q4_K_M.gguf` → `Gemma 3 1B Instruct · Q4_K_M`
-- **MLX:** uses the first Markdown H1 in `README.md` (outside YAML front matter)
-  when it is a meaningful title, otherwise the folder name, stripping markers
-  such as `mlx`, `4bit`, `bf16` or `Q4_K_M`. Examples:
-  - `Qwen3-0.6B-4bit` → `Qwen3 0.6B · 4-bit`
-  - `gemma-3-1b-it-4bit` → `Gemma 3 1B Instruct · 4-bit`
-  - folder `team-model-7b-mlx-4bit` with README title
-    `# Team Model 7B Instruct` → `Team Model 7B Instruct · 4-bit`
-- The format badge (`GGUF`/`MLX`) and the selector menu (which also shows file
-  size) make same-family variants easy to tell apart.
-
-### Compatibility matrix (tested during initial development)
-
-| Model | Format | Engine | Chat | Streaming | Tool calls |
-| --- | --- | --- | --- | --- | --- |
-| Qwen3-0.6B Q4_K_M | GGUF | llama.cpp b13304 | ✅ | ✅ | ✅ |
-| gemma-3-1b-it Q4_K_M | GGUF | llama.cpp b13304 | ✅ | ✅ | text-only answer* |
-| Qwen3-0.6B-4bit | MLX | SwiftLM b1011 | ✅ | ✅ | ✅ |
-| gemma-3-1b-it-4bit | MLX | SwiftLM b1011 | ✅ | ✅ | text-only answer* |
-
-\* This Gemma checkpoint's chat template does not emit native tool calls; it
-answers in text. Other/newer tool-capable models work according to their chat
-template. Qwen3 is the recommended family for OpenCode agent use.
-
-Small 0.6B/1B models are useful for checking the plumbing and fit easily on a
-24 GB Mac. For real coding sessions prefer larger Qwen3/Qwen3-Coder models that
-support tool calls and fit in your unified memory.
-
-## Settings
-
-- **Port** — default `12345`, only loopback. Applies on the next engine start.
-- **Context size** — default `16384` tokens. Options: 8K, 16K, 32K, 64K.
-- **Model folders** — add via Finder (`Add Model Folder…`) or remove with the
-  minus button. Removing the folder of the running model is disabled until the
-  engine is stopped.
-- **OpenCode** — shows the current address and copies the configuration block.
-
-The round button in the popover toggles between play, spinner (click to cancel
-loading) and stop. The tray icon’s right-click menu offers Start/Stop Model,
-Settings and Quit; the gear and power buttons in the popover status row open
-Settings and quit Local Model Launcher. Debug builds also keep the Engine/File menu
-command shortcuts.
-
-## Architecture
-
-```
-Local Model Launcher.app  (AppKit, Swift 6)
-├── TrayController        → NSStatusItem + NSPopover (Liquid Glass on macOS 26+)
-│   └── MainContentView   → selector, glass play button, status, panels
-├── ModelScanner          → finds GGUF files + MLX directories
-├── AppModel / Engine     → launch, readiness probe, logs, cleanup
-│   ├── Helpers/llama/llama-server   (GGUF, pinned llama.cpp b13304)
-│   └── Helpers/mlx/SwiftLM          (MLX, pinned SwiftLM b1011)
-└── both helpers → http://127.0.0.1:12345/v1  →  OpenCode
+```text
+├── Sources/LocalStarterCore/     Scanner, naming, settings, commands, OpenCode installer
+├── Sources/LocalStarter/         AppKit menu bar app, popover, settings window, lifecycle
+├── Tests/LocalStarterCoreTests/  Swift Testing unit tests
+├── Resources/                    Info.plist, app icon, DMG background assets
+├── scripts/                      Helper download, app/DMG build, smoke tests
+├── project.yml / Package.swift   XcodeGen & SwiftPM definitions
+└── LocalStarter.xcodeproj        Generated Xcode project
 ```
 
-`Info.plist` sets `LSUIElement`, so the app has no Dock icon and no regular main
-window. Settings opens as a normal window from the popover gear or tray menu.
-
-- One lightweight engine controller; both helpers are separate processes, so a
-  crash or stop releases model memory completely.
-- Readiness is detected by polling `GET /v1/models`; no short timeout aborts
-  large model loads. Loading can be cancelled by pressing the spinner.
-- Requests are only made against `127.0.0.1`. A secret is not required; the
-  placeholder `apiKey: "local"` only satisfies clients that expect a value.
-- On quit, the helper is terminated gracefully (then killed if needed). A PID
-  record lets the next launch clean up a helper left behind by a hard crash.
-- Settings live in `~/Library/Application Support/LocalStarter/settings.json`;
-  the last helper log is written to `engine.log` in the same folder.
-
-## Project layout
-
-```
-LocalStarter/
-├── LocalStarter.xcodeproj      generated Xcode project (XcodeGen)
-├── project.yml                 Xcode project definition
-├── Package.swift               SwiftPM build (app + core library + tests)
-├── Sources/
-│   ├── LocalStarterCore/       testable logic: scanner, settings, commands, config
-│   └── LocalStarter/           AppKit app: tray, popover, settings, glyph, lifecycle
-├── Tests/LocalStarterCoreTests Swift Testing unit tests
-├── Resources/                  Info.plist, AppIconSource.png, AppIcon.icns,
-│                               dmg-background.png / @2x.png
-├── docs/screenshot.png
-└── scripts/
-    ├── bootstrap-llama.sh      fetch + checksum llama.cpp b13304
-    ├── bootstrap-mlx.sh        fetch + checksum SwiftLM b1011
-    ├── bootstrap-helpers.sh    both of the above
-    ├── copy-helpers.sh         copy helpers into an .app bundle
-    ├── build-app.sh            release/debug build → dist/Local Model Launcher.app
-    ├── build-dmg.sh            styled DMG via appdmg → dist/LocalModelLauncher-*.dmg
-    ├── smoke-test-gguf.sh      end-to-end GGUF test (chat, SSE, tools)
-    ├── smoke-test-mlx.sh       end-to-end MLX test (chat, SSE, tools)
-    ├── make-icon.swift         builds Resources/AppIcon.icns from AppIconSource.png
-    └── make-dmg-background.swift  builds Resources/dmg-background(.@2x).png
-```
-
-Helpers live in `Vendor/` only after `bootstrap-*.sh`; binaries and test
-models are git-ignored.
+> Internal package/target names, the bundle ID (`app.localstarter.LocalStarter`), `~/Library/Application Support/LocalStarter/`, and the OpenCode provider key `localstarter` keep the legacy name `LocalStarter` for compatibility.
 
 ## Development
 
 ```bash
-swift test                       # 35 unit tests (Swift Testing)
-swift build                      # app executable
-scripts/build-app.sh --debug     # runnable debug bundle
-scripts/smoke-test-gguf.sh       # needs .test-models/gguf/... or pass a model path
-scripts/smoke-test-mlx.sh        # needs .test-models/mlx/... or pass a model dir
+swift test                    # unit tests
+swift build                   # compile app binary
+scripts/build-app.sh --debug  # debug .app bundle
+scripts/smoke-test-gguf.sh    # end-to-end GGUF test (pass model path or use .test-models/gguf)
+scripts/smoke-test-mlx.sh     # end-to-end MLX test (pass model dir or use .test-models/mlx)
 ```
 
-The smoke-test scripts download nothing. Put a small model into the default
-paths or pass a path as the first argument. They start the same helper with the
-same arguments as the app, then check `/v1/models`, a chat completion, a tool
-call and server-sent streaming. For models without a tool-calling template
-(Gemma in the test matrix) the tool step is reported as skipped; set
-`REQUIRE_TOOLS=1` to enforce it, or `REQUIRE_TOOLS=0` to skip it explicitly.
+Debug builds also support env-var overrides (`LOCALSTARTER_SNAPSHOT`, `LOCALSTARTER_SETTINGS_PATH`, `LOCALSTARTER_OPENCODE_CONFIG_DIR`, etc.) for headless UI checks; release builds exclude them.
 
-Debug builds include a small headless UI snapshot hook used during development:
-`LOCALSTARTER_SNAPSHOT=/tmp/main.png` (optional `_SETTINGS=1`, `_LOG=1`,
-`_OPENCODE=1`, `_WRITE_OPENCODE=1`, `_STOP=1`, `_AUTOSTART=1`, `_HOLD=seconds`;
-`LOCALSTARTER_DEBUG_SHOW_POPOVER=1` opens the tray popover after launch). For isolated snapshots,
-`LOCALSTARTER_SETTINGS_PATH`, `LOCALSTARTER_ENGINE_RECORD_PATH`,
-`LOCALSTARTER_OPENCODE_CONFIG_DIR` and `LOCALSTARTER_OPENCODE_STATE_PATH`
-override the state/config files in debug builds. Release builds do not include
-these hooks.
+## Limitations
 
-## Status and limitations
+- Text models only (no vision projectors or embeddings)
+- One running model at a time
+- App Sandbox is off so bundled helpers can run and read arbitrary model folders; network binding is loopback-only
+- No built-in model downloader, chat UI, LAN access, or auto-updater
 
-- **Xcode project:** generated from `project.yml`; the reference build verified
-  in this environment is the SwiftPM/script build with Swift 6.4 command line
-  tools (no full Xcode installed there). If a helper needs rebuilding from
-  source, install full Xcode with the Metal toolchain.
-- **Tested matrix:** all four rows above were exercised end-to-end with the
-  pinned helpers on an Apple M3 / 24 GB / macOS 27.3. Larger/newer models depend
-  on the pinned upstream engines; if a model is unsupported, the helper exits
-  and Local Model Launcher shows the error and log.
-- **Text only:** vision projectors and embeddings are out of scope.
-- **One model at a time:** switching requires stopping the current model first.
-- **App Sandbox is off:** this is deliberate for a local developer tool that
-  launches bundled helper processes and reads arbitrary model folders. Bind is
-  loopback-only. For distribution, sign helpers with a Developer ID and
-  notarize; the current bundle is ad-hoc signed.
-- **Not in v1:** model downloads, chat UI, LAN access, auto-update, multiple
-  simultaneous models.
-- **Snapshot rendering:** offscreen debug snapshots do not show the real blur of
-  `NSGlassEffectView`; the actual Liquid Glass appearance is only visible in the
-  on-screen tray popover.
+## License & Third-Party Notices
 
-## Third-party notices
+Licensed under the MIT License with a **No-Anthropic / No-Claude restriction** — see [LICENSE](LICENSE). Because of that additional restriction, it is not an OSI-approved open-source license.
 
-Local Model Launcher is licensed under the MIT License with a
-**No-Anthropic / No-Claude restriction** – see [LICENSE](LICENSE). Because of
-that additional restriction it is not an OSI-approved open-source license.
-Bundled engine helpers and their notices are listed in
-[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Bundled helper licenses and notices are documented in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
