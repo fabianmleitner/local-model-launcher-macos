@@ -1,6 +1,6 @@
 # Third-party notices
 
-Local Model Launcher itself is not published under an open-source license; all rights reserved by the repository owner. The notices below cover bundled third-party engine helpers and development tools.
+Local Model Launcher is licensed under the MIT License with a No-Anthropic / No-Claude restriction (see `LICENSE`). The notices below cover bundled third-party engine helpers and development tools.
 
 Local Model Launcher bundles two unmodified upstream engine helpers. Their binaries are
 not committed to this repository; `scripts/bootstrap-helpers.sh` downloads the

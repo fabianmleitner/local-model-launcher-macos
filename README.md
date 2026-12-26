@@ -425,6 +425,8 @@ these hooks.
 
 ## Third-party notices
 
+Local Model Launcher is licensed under the MIT License with a
+**No-Anthropic / No-Claude restriction** – see [LICENSE](LICENSE). Because of
+that additional restriction it is not an OSI-approved open-source license.
 Bundled engine helpers and their notices are listed in
-[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). The Local Model Launcher
-source code itself is not published under an open-source license.
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
