@@ -1,0 +1,21 @@
+# Build output
+.build/
+dist/
+DerivedData/
+*.xcresult
+
+# Downloaded runtimes and test models (restored by scripts/bootstrap-*.sh)
+Vendor/llama/
+Vendor/mlx/
+.test-models/
+
+# Xcode user state
+xcuserdata/
+*.xcuserstate
+project.xcworkspace/xcuserdata/
+
+# macOS
+.DS_Store
+
+# Local configuration
+*.local.json

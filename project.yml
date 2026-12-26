@@ -1,0 +1,93 @@
+name: LocalStarter
+options:
+  bundleIdPrefix: app.localstarter
+  deploymentTarget:
+    macOS: "14.0"
+  createIntermediateGroups: true
+  developmentLanguage: en
+  xcodeVersion: "16.0"
+
+settings:
+  base:
+    SWIFT_VERSION: 6.0
+    MACOSX_DEPLOYMENT_TARGET: "14.0"
+    CODE_SIGN_STYLE: Automatic
+    CODE_SIGN_IDENTITY: "-"
+    DEVELOPMENT_TEAM: ""
+    ENABLE_USER_SCRIPT_SANDBOXING: NO
+    ENABLE_HARDENED_RUNTIME: NO
+
+targets:
+  LocalStarterCore:
+    type: framework
+    platform: macOS
+    sources:
+      - path: Sources/LocalStarterCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.localstarter.LocalStarterCore
+        PRODUCT_NAME: LocalStarterCore
+        MACH_O_TYPE: staticlib
+        DEFINES_MODULE: YES
+        SKIP_INSTALL: YES
+        GENERATE_INFOPLIST_FILE: YES
+        CODE_SIGNING_ALLOWED: NO
+
+  LocalStarter:
+    type: application
+    platform: macOS
+    productName: Local Model Launcher
+    sources:
+      - path: Sources/LocalStarter
+      - path: Resources/AppIcon.icns
+        buildPhase: resources
+    dependencies:
+      - target: LocalStarterCore
+        embed: false
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.localstarter.LocalStarter
+        PRODUCT_NAME: Local Model Launcher
+        INFOPLIST_FILE: Resources/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        ENABLE_APP_SANDBOX: NO
+        COMBINE_HIDPI_IMAGES: YES
+        LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/../Frameworks"
+    postBuildScripts:
+      - name: Bundle Engine Helpers
+        basedOnDependencyAnalysis: false
+        script: |
+          "${SRCROOT}/scripts/copy-helpers.sh" "${TARGET_BUILD_DIR}/${CONTENTS_FOLDER_PATH}/Helpers"
+
+  LocalStarterCoreTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - path: Tests/LocalStarterCoreTests
+    dependencies:
+      - target: LocalStarterCore
+        embed: false
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.localstarter.LocalStarterCoreTests
+        GENERATE_INFOPLIST_FILE: YES
+
+schemes:
+  LocalStarter:
+    build:
+      targets:
+        LocalStarter: all
+        LocalStarterCore: all
+        LocalStarterCoreTests: [test]
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets:
+        - name: LocalStarterCoreTests
+    profile:
+      config: Release
+    analyze:
+      config: Debug
+    archive:
+      config: Release
