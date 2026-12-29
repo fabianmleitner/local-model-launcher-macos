@@ -139,6 +139,6 @@ Debug builds also support env-var overrides (`LOCALSTARTER_SNAPSHOT`, `LOCALSTAR
 
 ## License & Third-Party Notices
 
-Licensed under the MIT License — see [LICENSE](LICENSE).
+Licensed under the MIT License with a **No-Anthropic / No-Claude restriction** — see [LICENSE](LICENSE). Because of that additional restriction, it is not an OSI-approved open-source license.
 
 Bundled helper licenses and notices are documented in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
